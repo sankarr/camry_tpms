@@ -2,6 +2,11 @@
 
 Camry TPMS reads tire pressure (psi), temperature (°F), and four sensor IDs through a Bluetooth ELM327 adapter. Each scan captures one set of readings. The app remembers which wheel you assigned to each sensor ID.
 
+It works on cheap sensors like this: https://www.amazon.com/dp/B0G69W8NP3
+
+I don't think I could find other apps that actually pulled the data correctly on the super cheap ELM327 clones. 
+
+
 ## Before you start
 
 - Use Android 8.0 or later and an ELM327 that supports Bluetooth Classic serial (SPP), raw CAN frames, and receive filtering. BLE-only and Wi-Fi adapters are unsupported.
