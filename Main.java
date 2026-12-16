@@ -14,7 +14,20 @@ public class Main extends Activity {
  LinearLayout body;
  TextView status,log,adapter,attempt;
  TextView[] cells=new TextView[12];
- Button start;
+ Button start,select;
+ final int PICK=1,READ=2;
+ android.content.SharedPreferences connection;
+ void updateAdapter(){
+  boolean saved=connection.contains("address");
+  adapter.setText(connection.getString("label","Pair your ELM327 in Bluetooth settings first."));
+  start.setEnabled(saved);
+  start.setAlpha(saved?1f:0.45f);
+ }
+ void clearReadings(){
+  log.setText("");
+  for(TextView cell:cells)cell.setText("—");
+  refreshWheels();
+ }
  SeekBar slider;
  volatile Session active;
  String permission="android.permission.BLUETOOTH_CONNECT";
@@ -88,9 +101,14 @@ public class Main extends Activity {
   body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(18),dp(22),dp(18),dp(30));scroll.addView(body);setContentView(scroll);
   label(body,"CAMRY    /    TPMS",13,mint).setLetterSpacing(.14f);
   label(body,"Tire readings",30,white);
-  adapter=label(body,"Pair your ELM327 in Bluetooth settings first.",14,gray);
-  start=new Button(this);start.setText("Choose adapter & read");start.setAllCaps(false);start.setTextColor(bg);start.setBackground(box(mint));body.addView(start);
-  start.setOnClickListener(v->{if(active!=null)active.cancel();else choose();});
+  connection=getSharedPreferences("adapter",MODE_PRIVATE);
+  adapter=label(body,"",14,gray);
+  select=new Button(this);select.setText("Choose adapter");select.setAllCaps(false);
+  body.addView(select);select.setOnClickListener(v->bluetooth(PICK));
+  start=new Button(this);start.setText("Connect & read");start.setAllCaps(false);
+  start.setTextColor(bg);start.setBackground(box(mint));body.addView(start);
+  start.setOnClickListener(v->{if(active!=null)active.cancel();else bluetooth(READ);});
+  updateAdapter();
   status=label(body,"Park the car and switch the ignition on.",15,mint);
   status.setPadding(0,dp(16),0,dp(8));
   for(int i=-1;i<4;i++)row(i);
@@ -111,22 +129,36 @@ public class Main extends Activity {
   details.setOnClickListener(v->{boolean show=log.getVisibility()!=0;log.setVisibility(show?0:8);details.setText(show?"Hide diagnostic log":"Show diagnostic log");});
  }
  public void onRequestPermissionsResult(int request,String[] p,int[] results){
-  if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)choose();
+  if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)bluetooth(request);
   else status.setText("Allow Nearby devices in app settings to connect.");
  }
- void choose(){
-  if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(permission)!=0){requestPermissions(new String[]{permission},1);return;}
+ void bluetooth(int action){
+  if(active!=null)return;
+  if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(permission)!=0){requestPermissions(new String[]{permission},action);return;}
   try{
    BluetoothAdapter bt=getSystemService(BluetoothManager.class).getAdapter();
    if(bt==null||!bt.isEnabled()){status.setText("Enable Bluetooth first.");return;}
    BluetoothDevice[] devices=bt.getBondedDevices().toArray(new BluetoothDevice[0]);
+   if(action==READ){
+    String address=connection.getString("address","");
+    for(BluetoothDevice device:devices){
+     if(!address.equals(device.getAddress()))continue;
+     clearReadings();updateAdapter();
+     select.setEnabled(false);start.setText("Cancel");slider.setEnabled(false);
+     active=new Session(device,slider.getProgress());
+     new Thread(active).start();
+     return;
+    }
+    status.setText("Saved adapter is no longer paired. Pair it again or choose another adapter.");
+    return;
+   }
    if(devices.length==0){status.setText("Pair your adapter in Bluetooth settings first.");return;}
    String[] names=new String[devices.length];
    for(int i=0;i<names.length;i++)names[i]=devices[i].getName()+"  ·  "+devices[i].getAddress();
    new AlertDialog.Builder(this).setTitle("Select paired ELM327").setItems(names,(d,i)->{
-    adapter.setText(names[i]);log.setText("");for(TextView cell:cells)cell.setText("—");refreshWheels();
-    start.setText("Cancel");slider.setEnabled(false);
-    active=new Session(devices[i],slider.getProgress());new Thread(active).start();
+    connection.edit().putString("address",devices[i].getAddress()).putString("label",names[i]).apply();
+    clearReadings();updateAdapter();
+    status.setText("Adapter saved. Tap Connect & read when parked with ignition on.");
    }).show();
   }catch(Exception e){status.setText(e.toString());}
  }
@@ -177,14 +209,14 @@ public class Main extends Activity {
     if(!query("ATI").contains("ELM327"))throw new IOException("Expected an ELM327 adapter.");
     identified=true;query("ATZ");setup("ATE0");
     String info=query("ATI")+"  ·  "+query("ATRV");
-    runOnUiThread(()->adapter.setText(info));
+    runOnUiThread(()->adapter.setText(connection.getString("label","")+"\n"+info));
     result=read(count)+"  ·  "+android.text.format.DateFormat.format("HH:mm:ss",new Date());
    }catch(Exception e){result=timeout?"Connection timed out. Check adapter and retry.":"Read failed · "+e.getMessage();}
    finally{
     timer.removeCallbacks(expire);
     if(identified&&!cancelled&&!timeout)try{query("ATZ");}catch(Exception e){result+=" · Reset unconfirmed";}
     close();String end=cancelled?"Cancelled":result;
-    runOnUiThread(()->{active=null;status.setText(end);start.setText("Choose adapter & read");slider.setEnabled(true);});
+    runOnUiThread(()->{active=null;status.setText(end);select.setEnabled(true);start.setText("Connect & read");slider.setEnabled(true);});
    }
   }
  }

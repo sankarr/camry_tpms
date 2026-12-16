@@ -1,4 +1,4 @@
-# Camry TPMS 1.1
+# Camry TPMS 1.2
 
 Camry TPMS reads tire pressure (psi), temperature (°F), and four sensor IDs through a Bluetooth ELM327 adapter. Each scan captures one set of readings. The app remembers which wheel you assigned to each sensor ID.
 
@@ -10,11 +10,13 @@ Camry TPMS reads tire pressure (psi), temperature (°F), and four sensor IDs thr
 
 ## Install and read
 
-1. Open `CamryTPMS-1.1.apk` on your phone. If you downloaded the APK ZIP, extract it first. If Android prompts you, allow installation from the app opening the file. You can revoke that permission afterward.
+1. Open `CamryTPMS-1.2.apk` on your phone. If you downloaded the APK ZIP, extract it first. If Android prompts you, allow installation from the app opening the file. You can revoke that permission afterward.
 2. Plug the adapter into the vehicle's OBD-II port and turn the ignition on.
 3. Pair the adapter in Android Bluetooth settings. Close other diagnostic apps using it.
-4. Open **Camry TPMS** and tap **Choose adapter & read**. Grant **Nearby devices** access if prompted, then select the paired adapter.
-5. Wait for **Read complete**. Repeat step 4 whenever you want fresh readings.
+4. Open **Camry TPMS** and tap **Choose adapter**. Grant **Nearby devices** access if prompted, then select the paired adapter.
+5. Tap **Connect & read** and wait for **Read complete**. Repeat this step for each new scan, including after reopening the app.
+
+The app remembers the paired device by Bluetooth address on this phone. To switch devices, tap **Choose adapter** again. If the device is no longer paired, pair it again in Android settings. The app never switches to a different device automatically.
 
 ## Save wheel positions
 
